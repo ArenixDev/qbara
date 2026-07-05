@@ -1,0 +1,97 @@
+[package]
+name = "qbara"
+version = "0.3.2"
+edition = "2021"
+authors = ["Larry Diffey <larry.diffey@centerfiredigital.com>"]
+description = "An intelligence distribution substrate for Rust: typed event bus, semantic memory, deterministic classification, and LLM-backed judgment."
+license = "Apache-2.0 OR MIT"
+readme = "README.md"
+homepage = "https://qbara.dev"
+repository = "https://github.com/ArenixDev/qbara"
+documentation = "https://docs.rs/qbara"
+keywords = ["agent", "event-bus", "embeddings", "rag", "llm"]
+categories = ["asynchronous", "concurrency"]
+# Keep the crates.io package lean: source, examples, licenses, README.
+# Tests, experiments (11MB seed file), and architecture docs live in the
+# repository, not the package.
+include = [
+    "/src",
+    "/examples",
+    "Cargo.toml",
+    "README.md",
+    "LICENSE-APACHE",
+    "LICENSE-MIT",
+    "NOTICE",
+]
+
+# query_seed reads a SQLite-backed seed; it only compiles with persistence.
+[[example]]
+name = "query_seed"
+required-features = ["persistence"]
+
+[features]
+default = []
+async = ["dep:tokio", "dep:tokio-stream", "dep:async-stream"]
+persistence = ["dep:rusqlite", "dep:sha2", "dep:zeroize"]
+encryption = ["dep:rusqlite", "dep:sha2", "dep:zeroize"]
+bridge-unix = ["dep:bincode"]
+bridge-quic = ["dep:quinn", "dep:bincode", "dep:tokio"]
+tracing = ["dep:tracing"]
+metrics = []
+metrics-prometheus = ["metrics", "dep:prometheus"]
+policy = []
+signing = ["dep:ed25519-dalek"]
+wasm = ["dep:wasmtime"]
+# Per Chain 18 / 04_runtime.md "CPU Fuel Metering": Some(0) for
+# Contract.max_cpu_fuel means "no instruction limit" and requires
+# explicit opt-in via this feature. Without this flag, Some(0)
+# triggers BuildError. Native processors are always exempt from
+# fuel; this feature only affects WASM processors.
+unlimited-fuel = []
+# Per Chain 14 / Chain 18: disables capability enforcement for
+# WASM processors. WASM modules receive all host functions
+# regardless of seed manifest or CapabilityPolicy. NEVER appropriate
+# for production. The flag exists so deployers can debug WASM
+# modules locally without needing to fully populate manifests.
+untrusted-dev = []
+# Per D1 / Chain 14 / Chain 18: native closures will require this
+# feature once WASM is the production default. Currently a no-op;
+# native closures compile unconditionally. The flag is reserved so
+# production deployments can lock to WASM-only by setting
+# default-features = false and omitting this flag.
+native-processors = []
+
+[dependencies]
+crossbeam = "0.8"
+petgraph = { version = "0.6", features = ["serde-1"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v7"] }
+
+tokio = { version = "1", features = ["rt", "sync", "time"], optional = true }
+tokio-stream = { version = "0.1", optional = true }
+async-stream = { version = "0.3", optional = true }
+rusqlite = { version = "0.31", features = ["bundled"], optional = true }
+sha2 = { version = "0.10", optional = true }
+zeroize = { version = "1", features = ["derive"], optional = true }
+quinn = { version = "0.11", optional = true }
+bincode = { version = "1", optional = true }
+ed25519-dalek = { version = "2", features = ["rand_core"], optional = true }
+serde = { version = "1", features = ["derive"] }
+prometheus = { version = "0.13", optional = true }
+tracing = { version = "0.1", optional = true }
+wasmtime = { version = "19", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+serde_json = "1"
+# WAT parser for inline test modules. Per the v0.3 Gap 2/3/4 plan:
+# tests author small WAT modules inline rather than committing
+# pre-built .wasm files.
+wat = "1"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"

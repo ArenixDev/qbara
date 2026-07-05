@@ -1,0 +1,15 @@
+/target
+
+# Rust build artifacts in any subdirectory (sub-Cargo projects under experiments/)
+target/
+**/target/
+
+# Python virtual environments
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Large datasets — re-downloadable, not source of truth.
+# Keep openings.tsv in git (it's small); airports.csv is too large.
+experiments/intent_engine_tests/data/airports.csv
